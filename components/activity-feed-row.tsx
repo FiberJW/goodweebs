@@ -12,7 +12,12 @@ import {
 } from "yep/graphql/activity";
 import { useGetTitle } from "yep/graphql/viewer";
 import { useLocaleContext } from "yep/i18n/LocaleContext";
-import { SCREENSHOT_BLUR_RADIUS, fakeHandle } from "yep/screenshotMode";
+import {
+  SCREENSHOT_BLUR_RADIUS,
+  fakeAvatarUri,
+  fakeHandle,
+  fakePosterUri,
+} from "yep/screenshotMode";
 import { darkTheme } from "yep/themes";
 import { Manrope } from "yep/typefaces";
 import { getTimeAgo } from "yep/utils";
@@ -113,8 +118,14 @@ export function ActivityFeedRow({ item }: { item: ActivityFeedItem }) {
 
   if (!media || !user) return null;
 
-  const avatarUrl = user.avatar?.medium ?? user.avatar?.large ?? "";
-  const coverUrl = media.coverImage?.medium ?? media.coverImage?.large ?? "";
+  const avatarUrl = fakeAvatarUri(
+    user.avatar?.medium ?? user.avatar?.large ?? "",
+    user.name,
+  );
+  const coverUrl = fakePosterUri(
+    media.coverImage?.medium ?? media.coverImage?.large ?? "",
+    media.title?.english ?? media.title?.romaji ?? String(media.id),
+  );
   const mediaTitle = getTitle(media.title) ?? "";
   const actionText = getActivityActionText(
     getListActivityAction(item.status),
@@ -144,6 +155,7 @@ export function ActivityFeedRow({ item }: { item: ActivityFeedItem }) {
         onPress={() => router.push(userHref)}
       >
         <Image
+          blurRadius={avatarUrl ? SCREENSHOT_BLUR_RADIUS : 0}
           source={
             avatarUrl
               ? { uri: avatarUrl }

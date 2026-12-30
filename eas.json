@@ -20,6 +20,13 @@
         "APP_VARIANT": "development"
       }
     },
+    "development-device": {
+      "extends": "development",
+      "ios": {
+        "resourceClass": "medium",
+        "simulator": false
+      }
+    },
     "preview": {
       "node": "24.22.2",
       "distribution": "internal",

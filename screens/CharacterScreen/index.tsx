@@ -1,12 +1,15 @@
 import { useQuery } from "@apollo/client";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { fbs } from "fbtee";
-import React, { useEffect } from "react";
-import { StyleSheet, View, ScrollView } from "react-native";
+import React, { useEffect, useState } from "react";
 import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DescriptionRenderer } from "yep/components/DescriptionRenderer";
 import { EmptyState } from "yep/components/EmptyState";
@@ -15,6 +18,7 @@ import { PosterAndTitle } from "yep/components/PosterAndTitle";
 import { graphql, readFragment } from "yep/graphql/tada";
 import { useGetName } from "yep/graphql/viewer";
 import { CharacterSkeleton } from "yep/screens/CharacterScreen/CharacterSkeleton";
+import { darkTheme } from "yep/themes";
 
 const CharacterData = graphql(`
   fragment CharacterData on Character {
@@ -48,6 +52,19 @@ export default function Character() {
   const characterId = parseInt(id, 10);
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const [containerWidth, setContainerWidth] = useState(0);
+  const effectiveWidth =
+    containerWidth > 0 ? Math.min(windowWidth, containerWidth) : windowWidth;
+  const contentWidth = Math.max(
+    0,
+    effectiveWidth - insets.left - insets.right - 32,
+  );
+  const isWide = contentWidth >= 640;
+  const contentStyle = [
+    styles.content,
+    { marginLeft: insets.left + 16, width: contentWidth },
+  ];
 
   const { loading, data, error } = useQuery(GetCharacter, {
     variables: { id: characterId },
@@ -67,9 +84,19 @@ export default function Character() {
     }
   }, [character, navigation, getName]);
 
+  const useTwoColumns = isWide && Boolean(character?.description);
+  const descriptionWidth = useTwoColumns
+    ? Math.max(0, contentWidth - 128 - 24)
+    : contentWidth;
+
   return (
-    <SafeAreaView edges={["left", "right"]} style={{ flex: 1 }}>
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.scroll}
+      contentInsetAdjustmentBehavior="automatic"
+      onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={contentStyle}>
         {!data ? (
           loading ? (
             <CharacterSkeleton />
@@ -90,12 +117,18 @@ export default function Character() {
             />
           ) : null
         ) : (
-          <>
-            <View style={styles.posterAndDescriptionContainer}>
+          <View style={useTwoColumns ? styles.wideRow : undefined}>
+            <View
+              style={
+                useTwoColumns
+                  ? styles.posterColumnWide
+                  : styles.posterAndDescriptionContainer
+              }
+            >
               <PosterAndTitle
                 size="details"
                 uri={character?.image?.large ?? ""}
-                style={{ marginRight: 16 }}
+                style={useTwoColumns ? undefined : { marginRight: 16 }}
               >
                 <View
                   style={{
@@ -115,22 +148,45 @@ export default function Character() {
               </PosterAndTitle>
             </View>
             {character?.description ? (
-              <DescriptionRenderer description={character.description} />
+              <View
+                style={
+                  useTwoColumns
+                    ? [styles.descriptionColumn, { width: descriptionWidth }]
+                    : undefined
+                }
+              >
+                <DescriptionRenderer
+                  description={character.description}
+                  contentWidth={descriptionWidth}
+                />
+              </View>
             ) : null}
-          </>
+          </View>
         )}
         {/* Bottom spacer instead of dynamic contentContainerStyle padding: works on
           Android (contentInset is iOS-only) and avoids react-doctor's dynamic-padding rule. */}
-        <View style={{ height: insets.bottom + 16 }} />
-      </ScrollView>
-    </SafeAreaView>
+        <View
+          style={{ height: Platform.OS === "ios" ? 16 : insets.bottom + 16 }}
+        />
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
+  content: { paddingVertical: 16 },
+  descriptionColumn: { flexShrink: 0, overflow: "hidden" },
   posterAndDescriptionContainer: {
     flexDirection: "row",
     marginBottom: 16,
+  },
+  posterColumnWide: {
+    marginBottom: 0,
+  },
+  scroll: { backgroundColor: darkTheme.background, flex: 1 },
+  wideRow: {
+    alignItems: "flex-start",
+    flexDirection: "row",
+    gap: 24,
   },
 });

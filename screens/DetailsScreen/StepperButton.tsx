@@ -10,9 +10,10 @@ type Props = {
   onPress: () => void;
   disabled?: boolean;
   type: "increment" | "decrement";
+  compact?: boolean;
 };
 
-export function StepperButton({ onPress, type, disabled }: Props) {
+export function StepperButton({ onPress, type, disabled, compact }: Props) {
   return (
     <PressableOpacity
       disabled={disabled}
@@ -23,11 +24,13 @@ export function StepperButton({ onPress, type, disabled }: Props) {
           ? fbs("Increase", "Stepper increase button accessibility label")
           : fbs("Decrease", "Stepper decrease button accessibility label"),
       )}
-      style={styles.container}
-      borderRadius={32}
+      style={compact ? styles.containerCompact : styles.container}
+      borderRadius={compact ? 19 : 32}
     >
       <Image
-        style={styles.stepperButtonIcon}
+        style={
+          compact ? styles.stepperButtonIconCompact : styles.stepperButtonIcon
+        }
         source={
           type === "increment"
             ? require("yep/assets/icons/progress-increment.png")
@@ -43,9 +46,21 @@ const styles = StyleSheet.create({
     backgroundColor: darkTheme.button,
     padding: 16,
   },
+  containerCompact: {
+    alignItems: "center",
+    backgroundColor: darkTheme.button,
+    height: 38,
+    justifyContent: "center",
+    width: 38,
+  },
   stepperButtonIcon: {
     height: 16,
     width: 16,
     tintColor: darkTheme.text,
+  },
+  stepperButtonIconCompact: {
+    height: 14,
+    tintColor: darkTheme.text,
+    width: 14,
   },
 });

@@ -93,9 +93,11 @@ function applyFavoriteToCache(
 export function FavoriteButton({
   target,
   isFavourite,
+  borderRadius = 8,
 }: {
   target: FavoriteTarget;
   isFavourite: boolean;
+  borderRadius?: number;
 }) {
   const [toggleFavorite] = useMutation(ToggleFavorite);
   const { cache } = useApolloClient();
@@ -117,7 +119,7 @@ export function FavoriteButton({
 
   return (
     <PressableOpacity
-      borderRadius={8}
+      borderRadius={borderRadius}
       accessibilityRole="button"
       accessibilityLabel={String(
         isFavourite

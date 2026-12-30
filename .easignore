@@ -21,3 +21,4 @@ android
 .env*.local
 .git
 docs/qa/
+store/apple/screenshot/

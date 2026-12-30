@@ -1,9 +1,9 @@
 import { useActionSheet } from "@expo/react-native-action-sheet";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { fbs } from "fbtee";
 import React, { useState } from "react";
-import { View, StyleSheet, Text } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ChipGroup } from "yep/components/ChipGroup";
@@ -15,6 +15,7 @@ import {
 } from "yep/components/MediaListItem";
 import { PagedList } from "yep/components/PagedList";
 import { PressableOpacity } from "yep/components/PressableOpacity";
+import { TAB_HEADER_TITLE_STYLE } from "yep/components/TabStack";
 import type { MediaListStatus, MediaType } from "yep/graphql/enums";
 import { LIST_STATUSES } from "yep/graphql/mediaListEntry";
 import { usePaginatedQuery } from "yep/graphql/pagination";
@@ -189,6 +190,98 @@ export function MediaListScreen({ mediaType }: { mediaType: MediaType }) {
   // mount, so the skeleton keys off missing data instead.
   const showSkeleton = Boolean(accessToken) && !mediaList.data;
 
+  const listElement = (
+    <PagedList
+      style={styles.list}
+      paging={mediaList}
+      joined
+      contentContainerStyle={styles.listContent}
+      ListHeaderComponent={
+        <ChipGroup
+          style={{ marginBottom: 16 }}
+          value={status}
+          onChange={setStatus}
+          options={LIST_STATUSES.map((value) => ({
+            value,
+            label: getMediaListStatusLabel(value, mediaType),
+          }))}
+        />
+      }
+      data={list}
+      ListEmptyComponent={
+        showSkeleton ? (
+          <MediaListSkeleton />
+        ) : (
+          <EmptyState
+            title={
+              !accessToken
+                ? String(fbs("Log in", "Anime empty state login title"))
+                : String(fbs("Empty list", "Anime empty state title"))
+            }
+            description={!accessToken ? copy.loggedOut : copy.emptyList}
+            cta={{
+              label: !accessToken
+                ? String(
+                    fbs("Log in", "Anime empty state login call to action"),
+                  )
+                : copy.discover,
+              onPress: accessToken
+                ? () => router.push("/(tabs)/discover")
+                : logInWithAniList,
+            }}
+          />
+        )
+      }
+      keyExtractor={keyExtractor}
+      renderItem={renderMediaItem}
+    />
+  );
+
+  if (Platform.OS === "ios") {
+    const sortLabel = String(
+      fbs("Change sort", "Media list sort button accessibility"),
+    );
+    const directionLabel = String(
+      direction === "ASC"
+        ? fbs("Sorted ascending", "Media list sort ascending")
+        : fbs("Sorted descending", "Media list sort descending"),
+    );
+
+    return (
+      <>
+        <Stack.Title style={TAB_HEADER_TITLE_STYLE}>
+          {copy.header}
+        </Stack.Title>
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Menu
+            icon="line.3.horizontal.decrease"
+            title={sortLabel}
+            accessibilityLabel={sortLabel}
+          >
+            {sortFields.map((field) => (
+              <Stack.Toolbar.MenuAction
+                key={field}
+                isOn={field === sortField}
+                onPress={() => {
+                  setSortField(field);
+                  setDirection(naturalSortDirection(field));
+                }}
+              >
+                {getMediaSortFieldLabel(field)}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.Button
+            icon={direction === "ASC" ? "arrow.up" : "arrow.down"}
+            accessibilityLabel={directionLabel}
+            onPress={() => setDirection(direction === "ASC" ? "DESC" : "ASC")}
+          />
+        </Stack.Toolbar>
+        {listElement}
+      </>
+    );
+  }
+
   return (
     <SafeAreaView
       edges={["left", "right"]}
@@ -240,55 +333,19 @@ export function MediaListScreen({ mediaType }: { mediaType: MediaType }) {
           </View>
         }
       />
-      <PagedList
-        style={{ backgroundColor: darkTheme.background }}
-        paging={mediaList}
-        joined
-        contentContainerStyle={{ padding: 16 }}
-        ListHeaderComponent={
-          <ChipGroup
-            style={{ marginBottom: 16 }}
-            value={status}
-            onChange={setStatus}
-            options={LIST_STATUSES.map((value) => ({
-              value,
-              label: getMediaListStatusLabel(value, mediaType),
-            }))}
-          />
-        }
-        data={list}
-        ListEmptyComponent={
-          showSkeleton ? (
-            <MediaListSkeleton />
-          ) : (
-            <EmptyState
-              title={
-                !accessToken
-                  ? String(fbs("Log in", "Anime empty state login title"))
-                  : String(fbs("Empty list", "Anime empty state title"))
-              }
-              description={!accessToken ? copy.loggedOut : copy.emptyList}
-              cta={{
-                label: !accessToken
-                  ? String(
-                      fbs("Log in", "Anime empty state login call to action"),
-                    )
-                  : copy.discover,
-                onPress: accessToken
-                  ? () => router.push("/(tabs)/discover")
-                  : logInWithAniList,
-              }}
-            />
-          )
-        }
-        keyExtractor={keyExtractor}
-        renderItem={renderMediaItem}
-      />
+      {listElement}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  list: {
+    backgroundColor: darkTheme.background,
+    flex: 1,
+  },
+  listContent: {
+    padding: 16,
+  },
   outerContainer: {
     flex: 1,
   },

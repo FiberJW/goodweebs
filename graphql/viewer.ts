@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { graphql } from "yep/graphql/tada";
 import { useLocaleContext } from "yep/i18n/LocaleContext";
 import { DEFAULT_SCORE_FORMAT } from "yep/score";
-import { fakeName } from "yep/screenshotMode";
+import { fakeCharacterName, fakeName } from "yep/screenshotMode";
 import { useAccessToken } from "yep/session";
 import { Settings, usePersistedState } from "yep/storage";
 import {
@@ -68,5 +68,6 @@ export function useGetTitle() {
 export function useGetName() {
   const staffNameLanguage = useViewer().viewer?.options?.staffNameLanguage;
 
-  return (name: NameInput) => fakeName(getName(name, staffNameLanguage));
+  return (name: NameInput) =>
+    fakeCharacterName(getName(name, staffNameLanguage));
 }

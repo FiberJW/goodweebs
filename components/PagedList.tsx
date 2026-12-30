@@ -7,6 +7,7 @@ import {
   View,
   type FlatListProps,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { PaginatedQuery } from "yep/graphql/pagination";
 import { darkTheme } from "yep/themes";
@@ -19,17 +20,43 @@ type Props<T> = Omit<
   data: readonly T[];
   paging: PaginatedQuery;
   joined?: boolean;
+  safeAreaHorizontal?: boolean;
 };
 
 const CountContext = createContext(0);
+
+function numericValue(value: unknown): number | undefined {
+  return typeof value === "number" ? value : undefined;
+}
 
 export function PagedList<T>({
   data,
   paging,
   joined = false,
+  safeAreaHorizontal = true,
+  contentContainerStyle,
   ListFooterComponent,
   ...rest
 }: Props<T>) {
+  const insets = useSafeAreaInsets();
+  const flatContentStyle = StyleSheet.flatten(contentContainerStyle);
+  const basePadding = numericValue(flatContentStyle?.padding) ?? 0;
+  const basePaddingHorizontal =
+    numericValue(flatContentStyle?.paddingHorizontal) ?? basePadding;
+  const basePaddingLeft =
+    numericValue(flatContentStyle?.paddingLeft) ?? basePaddingHorizontal;
+  const basePaddingRight =
+    numericValue(flatContentStyle?.paddingRight) ?? basePaddingHorizontal;
+  const resolvedContentContainerStyle = safeAreaHorizontal
+    ? [
+        contentContainerStyle,
+        {
+          paddingLeft: basePaddingLeft + insets.left,
+          paddingRight: basePaddingRight + insets.right,
+        },
+      ]
+    : contentContainerStyle;
+
   return (
     <CountContext value={data.length}>
       <FlatList
@@ -37,6 +64,7 @@ export function PagedList<T>({
         showsVerticalScrollIndicator={false}
         onEndReachedThreshold={0.5}
         {...rest}
+        contentContainerStyle={resolvedContentContainerStyle}
         data={data}
         CellRendererComponent={joined ? JoinedCell : undefined}
         ItemSeparatorComponent={

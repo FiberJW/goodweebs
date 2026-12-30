@@ -7,6 +7,7 @@ import {
 } from "@apollo/client";
 import { ActionSheetProvider } from "@expo/react-native-action-sheet";
 import * as Sentry from "@sentry/react-native";
+import { requireOptionalNativeModule } from "expo";
 import { useFonts } from "expo-font";
 import { ObserveRoot, useObserve } from "expo-observe";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
@@ -20,10 +21,12 @@ import { enableScreens } from "react-native-screens";
 
 import { createClient } from "yep/graphql/client";
 import { LocaleProvider } from "yep/i18n/LocaleContext";
+import { SCREENSHOT_MODE } from "yep/screenshotMode";
 import { canBrowse, useSession } from "yep/session";
 import { startTelemetry, syncSessionReplay } from "yep/telemetry";
 import { darkTheme } from "yep/themes";
 import { LINESeedJP, Manrope } from "yep/typefaces";
+import { isLiquidGlass } from "yep/utils";
 
 const crashReportingStarted = startTelemetry();
 
@@ -125,6 +128,14 @@ function InnerLayout() {
     void syncSessionReplay();
   }, []);
 
+  useEffect(function syncDevMenuButtonForScreenshots() {
+    if (!__DEV__) return;
+    const devMenu = requireOptionalNativeModule<{
+      setToolsButtonVisible?: (visible: boolean) => void;
+    }>("ExpoDevMenu");
+    devMenu?.setToolsButtonVisible?.(!SCREENSHOT_MODE);
+  }, []);
+
   const appIsReady = session.status !== "checking" && !!client;
 
   async function onLayoutRootView() {
@@ -145,13 +156,16 @@ function InnerLayout() {
         <ActionSheetProvider>
           <Stack
             screenOptions={{
-              headerStyle: {
-                backgroundColor: darkTheme.navBackground,
-              },
+              headerTransparent: isLiquidGlass,
+              headerStyle: isLiquidGlass
+                ? undefined
+                : {
+                    backgroundColor: darkTheme.navBackground,
+                  },
               headerTintColor: darkTheme.text,
               headerTitleStyle: {
-                fontFamily: Manrope.semiBold,
-                fontSize: 16,
+                fontFamily: Manrope.bold,
+                fontSize: 20,
                 color: darkTheme.text,
               },
               headerBackButtonDisplayMode: "minimal",
@@ -190,6 +204,7 @@ function InnerLayout() {
                 name="details/[id]"
                 options={{
                   title: String(fbs("Details", "Media details fallback title")),
+                  scrollEdgeEffects: { top: "hidden" },
                 }}
               />
               <Stack.Screen

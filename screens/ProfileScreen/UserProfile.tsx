@@ -1,7 +1,8 @@
 import { NetworkStatus, useQuery } from "@apollo/client";
 import { fbs } from "fbtee";
 import React from "react";
-import { RefreshControl, ScrollView, StyleSheet } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "yep/components/EmptyState";
 import {
@@ -48,6 +49,12 @@ export function UserProfile({
 }: {
   profile: ReturnType<typeof useUserProfile>;
 }) {
+  const insets = useSafeAreaInsets();
+  const horizontalPadding = {
+    paddingLeft: insets.left + 16,
+    paddingRight: insets.right + 16,
+  };
+
   return (
     <ScrollView
       style={{ backgroundColor: darkTheme.background }}
@@ -65,27 +72,35 @@ export function UserProfile({
       showsVerticalScrollIndicator={false}
     >
       {loading && !data?.User ? (
-        <ProfileSkeleton />
+        <View style={horizontalPadding}>
+          <ProfileSkeleton />
+        </View>
       ) : data?.User ? (
         <UserProfileContent
           user={data.User}
           activities={filterListActivities(data.Page?.activities)}
         />
       ) : (
-        <EmptyState
-          title={String(
-            fbs("Could not load profile", "User profile error title"),
-          )}
-          description={
-            error?.message ??
-            String(fbs("This user was not found.", "Missing user description"))
-          }
-        />
+        <View style={horizontalPadding}>
+          <EmptyState
+            title={String(
+              fbs("Could not load profile", "User profile error title"),
+            )}
+            description={
+              error?.message ??
+              String(fbs("This user was not found.", "Missing user description"))
+            }
+          />
+        </View>
       )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { backgroundColor: darkTheme.background, flexGrow: 1, padding: 16 },
+  content: {
+    backgroundColor: darkTheme.background,
+    flexGrow: 1,
+    paddingVertical: 16,
+  },
 });

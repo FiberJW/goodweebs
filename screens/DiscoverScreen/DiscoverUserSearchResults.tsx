@@ -38,7 +38,9 @@ export const UserSearchResultFragment = graphql(`
 type UserResult = FragmentOf<typeof UserSearchResultFragment>;
 type Props = {
   title: string;
+  topHeader?: React.ReactNode;
   results: PaginatedQuery & { items: readonly (UserResult | null)[] };
+  edgeToEdge?: boolean;
 };
 
 function keyExtractor(item: UserResult) {
@@ -107,13 +109,26 @@ function renderUser({ item }: { item: UserResult }) {
   return <UserSearchRow item={item} />;
 }
 
-export function DiscoverUserSearchResults({ title, results }: Props) {
+export function DiscoverUserSearchResults({
+  title,
+  topHeader,
+  results,
+  edgeToEdge = false,
+}: Props) {
   return (
     <PagedList
       paging={results}
+      safeAreaHorizontal={edgeToEdge}
       showsVerticalScrollIndicator
-      contentContainerStyle={styles.content}
-      ListHeaderComponent={<Text style={styles.listHeader}>{title}</Text>}
+      contentContainerStyle={
+        edgeToEdge ? styles.edgeToEdgeContent : styles.content
+      }
+      ListHeaderComponent={
+        <>
+          {topHeader}
+          <Text style={styles.listHeader}>{title}</Text>
+        </>
+      }
       data={results.items.filter(notEmpty)}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -137,6 +152,7 @@ export function DiscoverUserSearchResults({ title, results }: Props) {
 const styles = StyleSheet.create({
   avatar: { borderRadius: 24, height: 48, width: 48 },
   content: { gap: 8, paddingBottom: 16 },
+  edgeToEdgeContent: { gap: 8, padding: 16 },
   listHeader: {
     color: darkTheme.text,
     fontFamily: Manrope.semiBold,

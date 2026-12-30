@@ -3,16 +3,14 @@ import { fbs } from "fbtee";
 import React, { useState } from "react";
 import {
   Alert,
-  View,
+  Linking,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
-  Linking,
+  View,
 } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "yep/components/Button";
 import { CheckboxRow } from "yep/components/CheckboxRow";
@@ -213,15 +211,26 @@ export default function SettingsScreen() {
   );
 
   return (
-    <SafeAreaView edges={["left", "right"]} style={{ flex: 1 }}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.contentContainer,
-          { paddingBottom: insets.bottom + 16 },
+    <ScrollView
+      style={styles.scroll}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={[
+        styles.contentContainer,
+        { paddingBottom: Platform.OS === "ios" ? 16 : insets.bottom + 16 },
+      ]}
+      showsVerticalScrollIndicator={false}
+    >
+      <View
+        style={[
+          styles.safeInner,
+          {
+            paddingLeft: insets.left + 16,
+            paddingRight: insets.right + 16,
+          },
         ]}
-        showsVerticalScrollIndicator={false}
       >
-        <View style={{ gap: 16 }}>
+        <View style={styles.formColumn}>
+          <View style={{ gap: 16 }}>
           <SettingsSection
             title={String(
               fbs("Display settings", "Display settings section title"),
@@ -403,8 +412,9 @@ export default function SettingsScreen() {
             />
           ) : null}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </View>
+    </ScrollView>
   );
 }
 
@@ -421,9 +431,22 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flexGrow: 1,
+    paddingTop: 16,
+  },
+  formColumn: {
+    alignSelf: "center",
+    flexGrow: 1,
     gap: 16,
     justifyContent: "space-between",
-    padding: 16,
+    maxWidth: 680,
+    width: "100%",
+  },
+  safeInner: {
+    flexGrow: 1,
+  },
+  scroll: {
+    backgroundColor: darkTheme.background,
+    flex: 1,
   },
   radioCard: {
     backgroundColor: darkTheme.listItemBackground,

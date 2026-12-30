@@ -68,6 +68,7 @@ function NativeTabsLayout() {
     // so pin the old JS bar's background there.
     <NativeTabs
       sidebarAdaptable
+      preferredPlacement="automatic"
       tintColor={isLiquidGlass ? goodweebsPurple : darkTheme.text}
       iconColor={isLiquidGlass ? undefined : darkTheme.listItemBackground}
       labelStyle={
@@ -89,6 +90,7 @@ function NativeTabsLayout() {
           key={tab.name}
           name={tab.name}
           role={tab.isSearch ? "search" : undefined}
+          disableAutomaticSearchActivation={tab.isSearch ? true : undefined}
         >
           <NativeTabs.Trigger.Label>{tab.label()}</NativeTabs.Trigger.Label>
           {/* template rendering keeps icon and selectedIcon the same native

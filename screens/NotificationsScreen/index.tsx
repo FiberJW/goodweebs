@@ -1,11 +1,14 @@
 import { NetworkStatus, useApolloClient } from "@apollo/client";
 import { fbs } from "fbtee";
 import React, { useEffect } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
 import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+  ActivityIndicator,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "yep/components/EmptyState";
 import { PagedList } from "yep/components/PagedList";
@@ -87,61 +90,88 @@ export default function Notifications() {
     return [];
   });
 
-  return (
-    <SafeAreaView edges={["left", "right"]} style={styles.container}>
-      {!accessToken ? (
-        <EmptyState
-          title={String(fbs("Log in", "Notifications empty state login title"))}
-          description={String(
-            fbs(
-              "Notifications show up here once you log in with your AniList account.",
-              "Notifications empty state login description",
-            ),
-          )}
-        />
-      ) : notifications.isInitialLoading ? (
-        <ActivityIndicator
-          color={darkTheme.text}
-          size="large"
-          style={styles.loading}
-        />
-      ) : !data && notifications.error ? (
-        <EmptyState
-          title={String(
-            fbs("Could not load notifications", "Notifications error title"),
-          )}
-          description={notifications.error.message}
-        />
-      ) : (
-        <PagedList
-          paging={notifications}
-          joined
-          contentContainerStyle={styles.listContent}
-          data={rows}
-          keyExtractor={keyExtractor}
-          renderItem={renderNotification}
-          ListEmptyComponent={
+  if (!accessToken || notifications.isInitialLoading || (!data && notifications.error)) {
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.container}
+        contentContainerStyle={styles.emptyContent}
+      >
+        <View
+          style={[
+            styles.emptyInner,
+            {
+              paddingLeft: insets.left + 16,
+              paddingRight: insets.right + 16,
+            },
+          ]}
+        >
+          {!accessToken ? (
             <EmptyState
               title={String(
-                fbs("No notifications", "Notifications empty state title"),
+                fbs("Log in", "Notifications empty state login title"),
               )}
               description={String(
                 fbs(
-                  "Airing episodes and newly added related anime and manga will show up here.",
-                  "Notifications empty state description",
+                  "Notifications show up here once you log in with your AniList account.",
+                  "Notifications empty state login description",
                 ),
               )}
             />
-          }
-          ListFooterComponent={<View style={{ height: insets.bottom + 16 }} />}
+          ) : notifications.isInitialLoading ? (
+            <ActivityIndicator
+              color={darkTheme.text}
+              size="large"
+              style={styles.loading}
+            />
+          ) : (
+            <EmptyState
+              title={String(
+                fbs("Could not load notifications", "Notifications error title"),
+              )}
+              description={notifications.error?.message ?? ""}
+            />
+          )}
+        </View>
+      </ScrollView>
+    );
+  }
+
+  return (
+    <PagedList
+      style={styles.container}
+      paging={notifications}
+      joined
+      contentContainerStyle={styles.listContent}
+      data={rows}
+      keyExtractor={keyExtractor}
+      renderItem={renderNotification}
+      ListEmptyComponent={
+        <EmptyState
+          title={String(
+            fbs("No notifications", "Notifications empty state title"),
+          )}
+          description={String(
+            fbs(
+              "Airing episodes and newly added related anime and manga will show up here.",
+              "Notifications empty state description",
+            ),
+          )}
         />
-      )}
-    </SafeAreaView>
+      }
+      ListFooterComponent={
+        <View
+          style={{ height: Platform.OS === "ios" ? 16 : insets.bottom + 16 }}
+        />
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
   container: { backgroundColor: darkTheme.background, flex: 1 },
-  listContent: { padding: 16 },
+  emptyContent: { flexGrow: 1 },
+  emptyInner: { flexGrow: 1, paddingVertical: 16 },
+  listContent: { padding: 16, paddingBottom: 0 },
   loading: { flex: 1 },
 });

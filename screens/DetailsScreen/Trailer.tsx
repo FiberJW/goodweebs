@@ -8,7 +8,7 @@ import { black, white80 } from "yep/colors";
 import { PressableOpacity } from "yep/components/PressableOpacity";
 import { graphql, readFragment } from "yep/graphql/tada";
 import type { FragmentOf } from "yep/graphql/tada";
-import { SCREENSHOT_BLUR_RADIUS } from "yep/screenshotMode";
+import { SCREENSHOT_BLUR_RADIUS, fakeTrailerUri } from "yep/screenshotMode";
 import { darkTheme } from "yep/themes";
 import { Manrope } from "yep/typefaces";
 
@@ -50,10 +50,11 @@ export function Trailer({ trailer }: Props) {
       <PressableOpacity
         onPress={() => WebBrowser.openBrowserAsync(videoURL)}
         borderRadius={8}
+        style={styles.thumbnailWrapper}
       >
         <ImageBackground
           blurRadius={SCREENSHOT_BLUR_RADIUS}
-          source={{ uri: thumbnail }}
+          source={{ uri: fakeTrailerUri(thumbnail) }}
           style={{
             width: "100%",
             borderRadius: 8,
@@ -96,5 +97,9 @@ const styles = StyleSheet.create({
     height: 32,
     tintColor: black,
     width: 32,
+  },
+  thumbnailWrapper: {
+    maxWidth: 560,
+    width: "100%",
   },
 });

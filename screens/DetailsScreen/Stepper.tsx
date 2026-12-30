@@ -12,26 +12,40 @@ type Props = {
   counter: EntryCounter;
   icon?: React.ReactNode;
   formatValue?: (value: number) => string;
+  compact?: boolean;
 };
 
-export function Stepper({ label, counter, icon, formatValue }: Props) {
+export function Stepper({ label, counter, icon, formatValue, compact }: Props) {
   return (
-    <View style={styles.stepperWithLabelContainer}>
+    <View
+      style={[
+        styles.stepperWithLabelContainer,
+        compact && styles.stepperWithLabelContainerCompact,
+      ]}
+    >
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         {icon}
-        <Text style={styles.stepperLabel}>{label}</Text>
+        <Text
+          style={[styles.stepperLabel, compact && styles.stepperLabelCompact]}
+        >
+          {label}
+        </Text>
       </View>
       <View style={styles.stepperContainer}>
         <StepperButton
           type="decrement"
+          compact={compact}
           disabled={!counter.canDecrement}
           onPress={counter.decrement}
         />
-        <Text style={styles.stepperCount}>
+        <Text
+          style={[styles.stepperCount, compact && styles.stepperCountCompact]}
+        >
           {formatValue ? formatValue(counter.value) : counter.value}
         </Text>
         <StepperButton
           type="increment"
+          compact={compact}
           disabled={!counter.canIncrement}
           onPress={counter.increment}
         />
@@ -48,11 +62,19 @@ const styles = StyleSheet.create({
     width: "100%",
     marginBottom: 16,
   },
+  stepperWithLabelContainerCompact: {
+    marginBottom: 0,
+    paddingVertical: 9,
+  },
   stepperLabel: {
     fontSize: 16,
     color: darkTheme.text,
     fontFamily: Manrope.semiBold,
     textAlign: "center",
+  },
+  stepperLabelCompact: {
+    fontSize: 15,
+    textAlign: "left",
   },
   stepperContainer: {
     flexDirection: "row",
@@ -65,5 +87,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
     minWidth: 72,
     paddingHorizontal: 4,
+  },
+  stepperCountCompact: {
+    fontSize: 15,
+    fontVariant: ["tabular-nums"],
+    minWidth: 74,
+    paddingHorizontal: 6,
   },
 });

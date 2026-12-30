@@ -164,6 +164,9 @@ export function MediaListItem({
             per row while scrolling. */}
         <PosterAndTitle
           uri={media.coverImage?.medium ?? media.coverImage?.large ?? ""}
+          screenshotKey={
+            media.title?.english ?? media.title?.romaji ?? String(media.id)
+          }
           size="small"
         >
           {entry?.score ? (

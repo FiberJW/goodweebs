@@ -2,6 +2,7 @@ import { Image, ImageBackground } from "expo-image";
 import { fbs } from "fbtee";
 import React, { PropsWithChildren } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { black50 } from "yep/colors";
 import { FollowButton } from "yep/components/FollowButton";
@@ -11,7 +12,12 @@ import { ActivityFeedRow } from "yep/components/activity-feed-row";
 import type { ActivityFeedItem } from "yep/graphql/activity";
 import { graphql, type ResultOf } from "yep/graphql/tada";
 import { useGetName, useGetTitle } from "yep/graphql/viewer";
-import { SCREENSHOT_BLUR_RADIUS, fakeHandle } from "yep/screenshotMode";
+import {
+  SCREENSHOT_BLUR_RADIUS,
+  fakeAvatarUri,
+  fakeBannerUri,
+  fakeHandle,
+} from "yep/screenshotMode";
 import { darkTheme } from "yep/themes";
 import { Manrope } from "yep/typefaces";
 
@@ -72,10 +78,11 @@ function OptionalBackgroundImage({
   bannerImage,
   children,
 }: PropsWithChildren<{ bannerImage?: string | null }>) {
-  return bannerImage ? (
+  const resolvedBanner = fakeBannerUri(bannerImage);
+  return resolvedBanner ? (
     <ImageBackground
       blurRadius={SCREENSHOT_BLUR_RADIUS}
-      source={{ uri: bannerImage }}
+      source={{ uri: resolvedBanner }}
       style={styles.banner}
     >
       {children}
@@ -130,7 +137,15 @@ export function UserProfileContent({
   user: ProfileUser;
   activities: readonly ActivityFeedItem[];
 }) {
-  const avatarUrl = user.avatar?.large ?? user.avatar?.medium;
+  const avatarUrl = fakeAvatarUri(
+    user.avatar?.large ?? user.avatar?.medium,
+    user.name,
+  );
+  const insets = useSafeAreaInsets();
+  const horizontalPadding = {
+    paddingLeft: insets.left + 16,
+    paddingRight: insets.right + 16,
+  };
   const getTitle = useGetTitle();
   const getName = useGetName();
   const favoriteAnime = (user.favourites?.anime?.nodes ?? []).flatMap(
@@ -141,6 +156,8 @@ export function UserProfileContent({
               id: anime.id,
               uri: anime.coverImage?.large ?? anime.coverImage?.medium ?? "",
               title: getTitle(anime.title),
+              screenshotKey:
+                anime.title?.english ?? anime.title?.romaji ?? String(anime.id),
               href: `/details/${anime.id}` as const,
               size: "profile" as const,
             },
@@ -155,6 +172,9 @@ export function UserProfileContent({
               id: character.id,
               uri: character.image?.large ?? character.image?.medium ?? "",
               title: getName(character.name),
+              kind: "character" as const,
+              screenshotKey:
+                character.name?.full ?? character.name?.native ?? undefined,
               href: `/character/${character.id}` as const,
               size: "profile" as const,
             },
@@ -164,71 +184,83 @@ export function UserProfileContent({
 
   return (
     <View style={styles.container}>
-      <OptionalBackgroundImage bannerImage={user.bannerImage}>
-        <View
-          style={[
-            styles.userCard,
-            {
-              backgroundColor: user.bannerImage
-                ? black50
-                : darkTheme.listItemBackground,
-            },
-          ]}
-        >
-          <View style={styles.userRow}>
-            <Image
-              style={styles.avatar}
-              source={
-                avatarUrl
-                  ? { uri: avatarUrl }
-                  : require("yep/assets/icons/avatar-placeholder.png")
-              }
-            />
-            <Text style={styles.username} numberOfLines={1}>
-              {fakeHandle(user.name)}
-            </Text>
-            <FollowButton
-              userId={user.id}
-              isFollowing={Boolean(user.isFollowing)}
-            />
+      <View style={horizontalPadding}>
+        <OptionalBackgroundImage bannerImage={user.bannerImage}>
+          <View
+            style={[
+              styles.userCard,
+              {
+                backgroundColor: user.bannerImage
+                  ? black50
+                  : darkTheme.listItemBackground,
+              },
+            ]}
+          >
+            <View style={styles.userRow}>
+              <Image
+                blurRadius={avatarUrl ? SCREENSHOT_BLUR_RADIUS : 0}
+                style={styles.avatar}
+                source={
+                  avatarUrl
+                    ? { uri: avatarUrl }
+                    : require("yep/assets/icons/avatar-placeholder.png")
+                }
+              />
+              <Text style={styles.username} numberOfLines={1}>
+                {fakeHandle(user.name)}
+              </Text>
+              <FollowButton
+                userId={user.id}
+                isFollowing={Boolean(user.isFollowing)}
+              />
+            </View>
+            <View style={styles.statsRow}>
+              <Stat
+                label={String(fbs("Total anime", "Profile stat total anime"))}
+                value={user.statistics?.anime?.count ?? 0}
+              />
+              <Stat
+                label={String(fbs("Days watched", "Profile stat days watched"))}
+                value={Math.round(
+                  (user.statistics?.anime?.minutesWatched ?? 0) / 60 / 24,
+                )}
+              />
+              <Stat
+                label={String(fbs("Total manga", "Profile stat total manga"))}
+                value={user.statistics?.manga?.count ?? 0}
+              />
+            </View>
           </View>
-          <View style={styles.statsRow}>
-            <Stat
-              label={String(fbs("Total anime", "Profile stat total anime"))}
-              value={user.statistics?.anime?.count ?? 0}
-            />
-            <Stat
-              label={String(fbs("Days watched", "Profile stat days watched"))}
-              value={Math.round(
-                (user.statistics?.anime?.minutesWatched ?? 0) / 60 / 24,
-              )}
-            />
-            <Stat
-              label={String(fbs("Total manga", "Profile stat total manga"))}
-              value={user.statistics?.manga?.count ?? 0}
-            />
-          </View>
-        </View>
-      </OptionalBackgroundImage>
+        </OptionalBackgroundImage>
+      </View>
       {favoriteAnime.length ? (
         <View>
-          <Text style={styles.sectionTitle}>
-            {String(fbs("Favorite anime", "Favorite anime section title"))}
-          </Text>
-          <PosterShelf posters={favoriteAnime} />
+          <View style={horizontalPadding}>
+            <Text style={styles.sectionTitle}>
+              {String(fbs("Favorite anime", "Favorite anime section title"))}
+            </Text>
+          </View>
+          <PosterShelf posters={favoriteAnime} fullBleed />
         </View>
       ) : null}
       {favoriteCharacters.length ? (
         <View>
-          <Text style={styles.sectionTitle}>
-            {String(
-              fbs("Favorite characters", "Favorite characters section title"),
-            )}
-          </Text>
-          <PosterShelf posters={favoriteCharacters} />
+          <View style={horizontalPadding}>
+            <Text style={styles.sectionTitle}>
+              {String(
+                fbs(
+                  "Favorite characters",
+                  "Favorite characters section title",
+                ),
+              )}
+            </Text>
+          </View>
+          <PosterShelf posters={favoriteCharacters} fullBleed />
         </View>
       ) : null}
-      <UserActivityFeed activities={activities} />
+      <View style={horizontalPadding}>
+        <UserActivityFeed activities={activities} />
+      </View>
     </View>
   );
 }

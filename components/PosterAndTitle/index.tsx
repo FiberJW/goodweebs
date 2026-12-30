@@ -10,15 +10,23 @@ import {
 } from "react-native";
 
 import { PressableOpacity } from "yep/components/PressableOpacity";
-import { SCREENSHOT_BLUR_RADIUS } from "yep/screenshotMode";
+import {
+  fakeCharacterUri,
+  fakePosterUri,
+  SCREENSHOT_BLUR_RADIUS,
+} from "yep/screenshotMode";
 import { darkTheme } from "yep/themes";
 import { Manrope } from "yep/typefaces";
 
 type Props = {
   size: "small" | "tiny" | "large" | "profile" | "details";
   width?: number;
+  borderRadius?: number;
+  posterStyle?: ViewStyle;
   uri: string;
   title?: string;
+  kind?: "media" | "character";
+  screenshotKey?: string;
   style?: ViewStyle;
   children?: ReactNode;
   href?: Href;
@@ -60,8 +68,12 @@ export function PosterAndTitle({ href, ...props }: Props) {
 function Poster({
   size,
   width,
+  borderRadius,
+  posterStyle,
   uri,
   title,
+  kind = "media",
+  screenshotKey,
   style,
   children,
 }: Omit<Props, "href">) {
@@ -69,6 +81,10 @@ function Poster({
     size,
     width,
   );
+  const resolvedUri =
+    kind === "character"
+      ? fakeCharacterUri(uri, screenshotKey ?? title)
+      : fakePosterUri(uri, screenshotKey ?? title);
 
   return (
     <View style={[styles.container, style]}>
@@ -79,9 +95,14 @@ function Poster({
         // list, discover grid): without it a recycled row shows the previous
         // poster until the new one decodes — visible wrong-cover flicker
         // during fast scrolls.
-        recyclingKey={uri}
-        style={[styles.poster, { width: posterWidth, height: posterHeight }]}
-        source={{ uri }}
+        recyclingKey={resolvedUri}
+        style={[
+          styles.poster,
+          { width: posterWidth, height: posterHeight },
+          borderRadius !== undefined ? { borderRadius } : null,
+          posterStyle,
+        ]}
+        source={{ uri: resolvedUri }}
       >
         {children}
       </ImageBackground>

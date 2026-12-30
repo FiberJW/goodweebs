@@ -53,25 +53,36 @@ function keyExtractor(item: Poster) {
 export function PosterGrid({
   width,
   title,
+  topHeader,
   results,
   emptyState,
+  edgeToEdge = false,
 }: {
   width: number;
   title?: string;
+  topHeader?: React.ReactNode;
   results: PaginatedQuery & { items: readonly (Poster | null)[] };
   emptyState: React.ReactElement;
+  edgeToEdge?: boolean;
 }) {
   const grid = getPosterGrid(width);
   if (width <= 0) return null;
+  const listHeader =
+    topHeader || title ? (
+      <>
+        {topHeader}
+        {title ? <Text style={styles.listHeader}>{title}</Text> : null}
+      </>
+    ) : undefined;
+
   return (
     <PagedList
       key={grid.columns}
       paging={results}
-      contentContainerStyle={styles.content}
+      safeAreaHorizontal={edgeToEdge}
+      contentContainerStyle={edgeToEdge ? styles.edgeToEdgeContent : styles.content}
       showsVerticalScrollIndicator
-      ListHeaderComponent={
-        title ? <Text style={styles.listHeader}>{title}</Text> : undefined
-      }
+      ListHeaderComponent={listHeader}
       data={results.items.filter(notEmpty)}
       numColumns={grid.columns}
       columnWrapperStyle={grid.columns > 1 ? styles.row : undefined}
@@ -88,6 +99,7 @@ export function PosterGrid({
 
 const styles = StyleSheet.create({
   content: { gap: POSTER_GAP },
+  edgeToEdgeContent: { gap: POSTER_GAP, padding: 16 },
   row: { gap: POSTER_GAP },
   listHeader: {
     color: darkTheme.text,

@@ -17,6 +17,15 @@ import type {
 export const isLiquidGlass =
   Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 26;
 
+// iOS 27.1+ ships SwiftUI ArrangementView and UIHingeInteraction for iPhone Duo.
+export const supportsArrangementView = (() => {
+  if (Platform.OS !== "ios") return false;
+  const [majorStr, minorStr = "0"] = String(Platform.Version).split(".");
+  const major = Number.parseInt(majorStr ?? "0", 10);
+  const minor = Number.parseInt(minorStr, 10);
+  return major > 27 || (major === 27 && minor >= 1);
+})();
+
 export function notEmpty<TValue>(
   value: TValue | null | undefined,
 ): value is TValue {

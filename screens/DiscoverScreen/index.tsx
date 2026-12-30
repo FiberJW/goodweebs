@@ -1,13 +1,23 @@
-import { useNavigation } from "expo-router";
+import { Stack } from "expo-router";
 import { fbs } from "fbtee";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  ActivityIndicator,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { ChipGroup } from "yep/components/ChipGroup";
 import { EmptyState } from "yep/components/EmptyState";
 import { Header } from "yep/components/Header";
 import { SearchBox } from "yep/components/SearchBox";
+import { TAB_HEADER_TITLE_STYLE } from "yep/components/TabStack";
 import type { MediaType } from "yep/graphql/enums";
 import { usePaginatedQuery } from "yep/graphql/pagination";
 import { graphql } from "yep/graphql/tada";
@@ -131,7 +141,8 @@ function getDiscoverView({
 }
 
 export default function Discover() {
-  const [contentWidth, setContentWidth] = useState(0);
+  const insets = useSafeAreaInsets();
+  const [containerWidth, setContainerWidth] = useState(0);
   const [searchType, setSearchType] = useState<SearchType>("ANIME");
   const [searchTerm, setSearchTerm] = useState("");
   // Debounce and require two characters so a pause after every keystroke does
@@ -188,20 +199,197 @@ export default function Discover() {
   const searchPlaceholder = String(
     fbs("Search anime, manga & users", "Search input placeholder"),
   );
-  const navigation = useNavigation();
-  useEffect(() => {
-    if (!isLiquidGlass) return;
-    navigation.setOptions({
-      headerSearchBarOptions: {
-        placeholder: searchPlaceholder,
-        hideWhenScrolling: false,
-        onChangeText: (e: { nativeEvent: { text: string } }) =>
-          setSearchTerm(e.nativeEvent.text),
-        onCancelButtonPress: () => setSearchTerm(""),
-        hideNavigationBar: false,
-      },
-    });
-  }, [navigation, searchPlaceholder]);
+  const isIOS = Platform.OS === "ios";
+  const contentWidth = isIOS
+    ? Math.max(0, containerWidth - insets.left - insets.right - 32)
+    : Math.max(0, containerWidth - 32);
+
+  const headerChips = (
+    <ChipGroup
+      style={styles.mediaTypeRow}
+      value={searchType}
+      onChange={setSearchType}
+      options={[
+        {
+          value: "ANIME",
+          label: String(fbs("Anime", "Discover anime toggle label")),
+        },
+        {
+          value: "MANGA",
+          label: String(fbs("Manga", "Discover manga toggle label")),
+        },
+        {
+          value: "USER",
+          label: String(fbs("Users", "Discover users toggle label")),
+        },
+      ]}
+    />
+  );
+
+  const isListView =
+    (view === "searchResults" && isUserSearch) ||
+    view === "searchResults" ||
+    view === "trending";
+
+  const nonListBody =
+    view === "tooShort" ? (
+      <EmptyState
+        title={String(fbs("Keep typing", "Search minimum length title"))}
+        description={String(
+          fbs(
+            "Enter at least 2 characters to search.",
+            "Search minimum length description",
+          ),
+        )}
+      />
+    ) : view === "searchLoading" ? (
+      isUserSearch ? (
+        <ActivityIndicator
+          color={darkTheme.text}
+          size="large"
+          style={styles.loading}
+        />
+      ) : (
+        <DiscoverSkeletonGrid width={contentWidth} />
+      )
+    ) : view === "searchError" ? (
+      <EmptyState
+        title={String(
+          fbs("Couldn't load search results", "Search error title"),
+        )}
+        description={String(
+          fbs(
+            "Check your connection and try again.",
+            "Search error description",
+          ),
+        )}
+        cta={{
+          label: String(fbs("Retry", "Search retry button label")),
+          onPress: search.refresh,
+        }}
+      />
+    ) : view === "userPrompt" ? (
+      <EmptyState
+        title={String(fbs("Find users", "User search prompt title"))}
+        description={String(
+          fbs(
+            "Search AniList users by username to view profiles and follow them.",
+            "User search prompt description",
+          ),
+        )}
+      />
+    ) : (
+      <DiscoverSkeletonGrid width={contentWidth} />
+    );
+
+  const listBody =
+    view === "searchResults" ? (
+      isUserSearch ? (
+        <DiscoverUserSearchResults
+          edgeToEdge={isIOS}
+          topHeader={isIOS ? headerChips : undefined}
+          title={searchResultsTitle}
+          results={userSearch}
+        />
+      ) : (
+        <PosterGrid
+          edgeToEdge={isIOS}
+          topHeader={isIOS ? headerChips : undefined}
+          width={contentWidth}
+          title={searchResultsTitle}
+          results={mediaSearch}
+          emptyState={
+            <EmptyState
+              title={String(
+                fbs("No search results", "No search results title"),
+              )}
+              description={String(
+                fbs(
+                  "You may have misspelled what you were looking for, or this title isn't listed on AniList.",
+                  "No search results description",
+                ),
+              )}
+            />
+          }
+        />
+      )
+    ) : (
+      <PosterGrid
+        edgeToEdge={isIOS}
+        topHeader={isIOS ? headerChips : undefined}
+        width={contentWidth}
+        title={
+          trending.items.length
+            ? mediaType === "MANGA"
+              ? String(fbs("Trending manga", "Trending manga list header"))
+              : String(fbs("Trending anime", "Trending anime list header"))
+            : undefined
+        }
+        results={trending}
+        emptyState={
+          <EmptyState
+            title={String(
+              fbs("Unexpected loading error", "Trending loading error title"),
+            )}
+            description={String(
+              fbs(
+                "Swipe down to try again",
+                "Trending loading error description",
+              ),
+            )}
+          />
+        }
+      />
+    );
+
+  if (isIOS) {
+    return (
+      <View
+        style={styles.iosRoot}
+        onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}
+      >
+        <Stack.Title style={TAB_HEADER_TITLE_STYLE}>
+          {String(fbs("Discover", "Discover tab header label"))}
+        </Stack.Title>
+        {isLiquidGlass ? (
+          <Stack.SearchBar
+            placeholder={searchPlaceholder}
+            hideWhenScrolling={false}
+            hideNavigationBar={false}
+            onChangeText={(e) => setSearchTerm(e.nativeEvent.text)}
+            onCancelButtonPress={() => setSearchTerm("")}
+          />
+        ) : (
+          <SafeAreaView edges={["left", "right"]}>
+            <SearchBox
+              value={searchTerm}
+              onChangeText={(text) => setSearchTerm(text)}
+              placeholder={searchPlaceholder}
+              onClear={() => setSearchTerm("")}
+            />
+          </SafeAreaView>
+        )}
+        {isListView ? (
+          listBody
+        ) : (
+          <ScrollView
+            contentInsetAdjustmentBehavior="automatic"
+            style={styles.scroll}
+            contentContainerStyle={[
+              styles.scrollContent,
+              {
+                paddingLeft: insets.left + 16,
+                paddingRight: insets.right + 16,
+              },
+            ]}
+          >
+            {headerChips}
+            {nonListBody}
+          </ScrollView>
+        )}
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView
@@ -212,142 +400,18 @@ export default function Discover() {
       ]}
     >
       <Header label={String(fbs("Discover", "Discover tab header label"))} />
-      {!isLiquidGlass ? (
-        <SearchBox
-          value={searchTerm}
-          onChangeText={(text) => setSearchTerm(text)}
-          placeholder={searchPlaceholder}
-          onClear={() => setSearchTerm("")}
-        />
-      ) : null}
+      <SearchBox
+        value={searchTerm}
+        onChangeText={(text) => setSearchTerm(text)}
+        placeholder={searchPlaceholder}
+        onClear={() => setSearchTerm("")}
+      />
       <View
         style={styles.innerContainer}
-        onLayout={(event) =>
-          setContentWidth(Math.max(0, event.nativeEvent.layout.width - 32))
-        }
+        onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}
       >
-        <ChipGroup
-          style={styles.mediaTypeRow}
-          value={searchType}
-          onChange={setSearchType}
-          options={[
-            {
-              value: "ANIME",
-              label: String(fbs("Anime", "Discover anime toggle label")),
-            },
-            {
-              value: "MANGA",
-              label: String(fbs("Manga", "Discover manga toggle label")),
-            },
-            {
-              value: "USER",
-              label: String(fbs("Users", "Discover users toggle label")),
-            },
-          ]}
-        />
-        {view === "tooShort" ? (
-          <EmptyState
-            title={String(fbs("Keep typing", "Search minimum length title"))}
-            description={String(
-              fbs(
-                "Enter at least 2 characters to search.",
-                "Search minimum length description",
-              ),
-            )}
-          />
-        ) : view === "searchLoading" ? (
-          isUserSearch ? (
-            <ActivityIndicator
-              color={darkTheme.text}
-              size="large"
-              style={styles.loading}
-            />
-          ) : (
-            <DiscoverSkeletonGrid width={contentWidth} />
-          )
-        ) : view === "searchError" ? (
-          <EmptyState
-            title={String(
-              fbs("Couldn't load search results", "Search error title"),
-            )}
-            description={String(
-              fbs(
-                "Check your connection and try again.",
-                "Search error description",
-              ),
-            )}
-            cta={{
-              label: String(fbs("Retry", "Search retry button label")),
-              onPress: search.refresh,
-            }}
-          />
-        ) : view === "searchResults" ? (
-          isUserSearch ? (
-            <DiscoverUserSearchResults
-              title={searchResultsTitle}
-              results={userSearch}
-            />
-          ) : (
-            <PosterGrid
-              width={contentWidth}
-              title={searchResultsTitle}
-              results={mediaSearch}
-              emptyState={
-                <EmptyState
-                  title={String(
-                    fbs("No search results", "No search results title"),
-                  )}
-                  description={String(
-                    fbs(
-                      "You may have misspelled what you were looking for, or this title isn't listed on AniList.",
-                      "No search results description",
-                    ),
-                  )}
-                />
-              }
-            />
-          )
-        ) : view === "userPrompt" ? (
-          <EmptyState
-            title={String(fbs("Find users", "User search prompt title"))}
-            description={String(
-              fbs(
-                "Search AniList users by username to view profiles and follow them.",
-                "User search prompt description",
-              ),
-            )}
-          />
-        ) : view === "trendingLoading" ? (
-          <DiscoverSkeletonGrid width={contentWidth} />
-        ) : (
-          <PosterGrid
-            width={contentWidth}
-            title={
-              trending.items.length
-                ? mediaType === "MANGA"
-                  ? String(fbs("Trending manga", "Trending manga list header"))
-                  : String(fbs("Trending anime", "Trending anime list header"))
-                : undefined
-            }
-            results={trending}
-            emptyState={
-              <EmptyState
-                title={String(
-                  fbs(
-                    "Unexpected loading error",
-                    "Trending loading error title",
-                  ),
-                )}
-                description={String(
-                  fbs(
-                    "Swipe down to try again",
-                    "Trending loading error description",
-                  ),
-                )}
-              />
-            }
-          />
-        )}
+        {headerChips}
+        {isListView ? listBody : nonListBody}
       </View>
     </SafeAreaView>
   );
@@ -359,9 +423,22 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
   },
+  iosRoot: {
+    backgroundColor: darkTheme.background,
+    flex: 1,
+  },
   mediaTypeRow: { marginBottom: 16 },
   loading: { flex: 1 },
   outerContainer: {
     flex: 1,
+  },
+  scroll: {
+    backgroundColor: darkTheme.background,
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 16,
+    paddingTop: 16,
   },
 });
