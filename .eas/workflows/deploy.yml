@@ -1,0 +1,53 @@
+name: Deploy Website
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - senpai
+    paths:
+      - website/**
+      - app/index.web.tsx
+      - app/+not-found.web.tsx
+      - app/_layout.tsx
+      - app.config.ts
+      - babel.config.js
+      - metro.config.js
+      - package.json
+      - bun.lock
+      - assets/favicon.png
+      - assets/fonts/**
+      - typefaces.tsx
+      - themes.ts
+      - colors.ts
+      - i18n/**
+      - telemetry.ts
+      - .eas/workflows/deploy.yml
+  pull_request:
+    branches:
+      - senpai
+    paths:
+      - website/**
+      - app/index.web.tsx
+      - app/+not-found.web.tsx
+      - app/_layout.tsx
+      - app.config.ts
+      - babel.config.js
+      - metro.config.js
+      - package.json
+      - bun.lock
+      - assets/favicon.png
+      - assets/fonts/**
+      - typefaces.tsx
+      - themes.ts
+      - colors.ts
+      - i18n/**
+      - telemetry.ts
+      - .eas/workflows/deploy.yml
+
+jobs:
+  deploy_web:
+    name: Deploy Website
+    type: deploy
+    params:
+      prod: ${{ github.ref == 'refs/heads/senpai' && github.event_name != 'pull_request' }}

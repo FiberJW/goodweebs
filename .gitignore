@@ -17,7 +17,6 @@ node_modules
 goodweebs-secrets
 
 dist
-.vercel
 
 # fbtee
 .enum_manifest.json
